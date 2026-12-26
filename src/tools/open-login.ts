@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { PLATFORM_URLS } from "../config.js";
-import { openPage } from "../browser/session.js";
+import { openPage, withIdleClose } from "../browser/session.js";
 
 export function registerOpenLogin(server: McpServer): void {
   server.registerTool(
@@ -18,7 +18,7 @@ export function registerOpenLogin(server: McpServer): void {
           .describe("要登入的平台"),
       },
     },
-    async ({ platform }) => {
+    withIdleClose(async ({ platform }) => {
       await openPage(PLATFORM_URLS[platform], { headed: true });
       return {
         content: [
@@ -30,6 +30,6 @@ export function registerOpenLogin(server: McpServer): void {
           },
         ],
       };
-    },
+    }),
   );
 }

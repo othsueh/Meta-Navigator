@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { withIdleClose } from "../browser/session.js";
 import { setIgBookmark } from "../platforms/instagram.js";
 import { setThreadsBookmark } from "../platforms/threads.js";
 import { setFbBookmark } from "../platforms/facebook.js";
@@ -47,7 +48,7 @@ export function registerBookmarkPost(server: McpServer): void {
           .describe("貼文的完整網址，例如 https://www.instagram.com/p/xxxx/"),
       },
     },
-    async ({ url }) => {
+    withIdleClose(async ({ url }) => {
       const setBookmark = pickPlatform(url);
       if (!setBookmark) {
         return {
@@ -85,6 +86,6 @@ export function registerBookmarkPost(server: McpServer): void {
           isError: true,
         };
       }
-    },
+    }),
   );
 }

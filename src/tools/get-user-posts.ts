@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { withIdleClose } from "../browser/session.js";
 import type { Platform } from "../config.js";
 import type { FeedPost } from "../platforms/types.js";
 import { getThreadsUserPosts } from "../platforms/threads.js";
@@ -44,7 +45,7 @@ export function registerGetUserPosts(server: McpServer): void {
           .describe("要抓取的貼文數量"),
       },
     },
-    async ({ platform, user, count }) => {
+    withIdleClose(async ({ platform, user, count }) => {
       try {
         const posts = await FETCHERS[platform](user, count);
         return {
@@ -70,6 +71,6 @@ export function registerGetUserPosts(server: McpServer): void {
           isError: true,
         };
       }
-    },
+    }),
   );
 }

@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { withIdleClose } from "../browser/session.js";
 import type { Platform } from "../config.js";
 import type { FeedPost } from "../platforms/types.js";
 import { searchThreadsPosts } from "../platforms/threads.js";
@@ -41,7 +42,7 @@ export function registerSearchPosts(server: McpServer): void {
           .describe("要抓取的貼文數量"),
       },
     },
-    async ({ platform, query, count }) => {
+    withIdleClose(async ({ platform, query, count }) => {
       try {
         const posts = await SEARCHERS[platform](query, count);
         return {
@@ -67,6 +68,6 @@ export function registerSearchPosts(server: McpServer): void {
           isError: true,
         };
       }
-    },
+    }),
   );
 }

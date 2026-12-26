@@ -21,5 +21,8 @@ export const PLATFORM_URLS: Record<Platform, string> = {
 export const MIN_ACTION_INTERVAL_MS = 5_000; // 兩次瀏覽器操作之間的最小間隔
 export const MAX_ACTIONS_PER_HOUR = 60; // 每小時操作上限
 
+// 背景瀏覽器閒置多久後自動關閉，釋放記憶體與 browser-profile 的鎖
+export const BROWSER_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+
 // 頁面載入後的緩衝時間，讓動態內容有機會 render
 export const PAGE_SETTLE_MS = 3_000;

@@ -267,6 +267,8 @@ src/
 
 頻率保險絲：操作間隔 ≥ 5 秒、每小時 ≤ 60 次，超過直接報錯（見 `src/config.ts`）。
 
+閒置自動關閉：背景瀏覽器在最後一次工具呼叫結束 5 分鐘後自動關閉，釋放記憶體與 `browser-profile/`；下次呼叫會自動重開。`open_login` 開的登入視窗不受影響。
+
 開發新功能（或修 Meta 改版）請照 [docs/WORKFLOW.md](docs/WORKFLOW.md) 的探測流程做。
 
 ## 授權

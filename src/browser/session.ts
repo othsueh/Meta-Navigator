@@ -1,5 +1,6 @@
 import { chromium, type BrowserContext, type Page } from "playwright";
 import {
+  BROWSER_IDLE_TIMEOUT_MS,
   BROWSER_PROFILE_DIR,
   MIN_ACTION_INTERVAL_MS,
   MAX_ACTIONS_PER_HOUR,
@@ -8,6 +9,19 @@ import {
 
 let context: BrowserContext | null = null;
 let contextIsHeaded = false;
+
+// 開關瀏覽器一律排隊執行：同一個 userDataDir 不能同時開兩個 context，
+// 並行的呼叫也不能在關閉途中拿到正要消失的 context
+let lifecycle: Promise<unknown> = Promise.resolve();
+
+function serialize<T>(fn: () => Promise<T>): Promise<T> {
+  const run = lifecycle.then(fn);
+  lifecycle = run.catch(() => {});
+  return run;
+}
+
+let activeOperations = 0;
+let idleTimer: NodeJS.Timeout | undefined;
 
 const actionTimestamps: number[] = [];
 
@@ -43,29 +57,67 @@ async function throttle(): Promise<void> {
  * 取得（或建立）persistent browser context。
  * 同一個 userDataDir 同時只能有一個 context，切換 headed/headless 時會重開。
  */
-export async function getContext(
+export function getContext(
   opts: { headed?: boolean } = {},
 ): Promise<BrowserContext> {
   const headed = opts.headed ?? false;
 
-  if (context && contextIsHeaded !== headed) {
+  return serialize(async () => {
+    if (context && contextIsHeaded !== headed) {
+      await context.close();
+      context = null;
+    }
+
+    if (!context) {
+      const opened = await chromium.launchPersistentContext(
+        BROWSER_PROFILE_DIR,
+        {
+          headless: !headed,
+          viewport: { width: 1280, height: 900 },
+          locale: "zh-TW",
+        },
+      );
+      context = opened;
+      contextIsHeaded = headed;
+      opened.on("close", () => {
+        if (context === opened) context = null;
+      });
+    }
+
+    return context;
+  });
+}
+
+/**
+ * 包住 MCP 工具的 handler：執行期間不會閒置關閉，
+ * 全部結束後才開始計時，逾時就關掉背景瀏覽器（下次呼叫會自動重開）。
+ */
+export function withIdleClose<A extends unknown[], R>(
+  handler: (...args: A) => Promise<R>,
+): (...args: A) => Promise<R> {
+  return async (...args) => {
+    activeOperations++;
+    clearTimeout(idleTimer);
+    try {
+      return await handler(...args);
+    } finally {
+      activeOperations--;
+      if (activeOperations === 0) {
+        idleTimer = setTimeout(closeIfIdle, BROWSER_IDLE_TIMEOUT_MS);
+        idleTimer.unref();
+      }
+    }
+  };
+}
+
+function closeIfIdle(): void {
+  void serialize(async () => {
+    // 有頭視窗是使用者正在登入用的，不自動關
+    if (activeOperations > 0 || !context || contextIsHeaded) return;
     await context.close();
     context = null;
-  }
-
-  if (!context) {
-    context = await chromium.launchPersistentContext(BROWSER_PROFILE_DIR, {
-      headless: !headed,
-      viewport: { width: 1280, height: 900 },
-      locale: "zh-TW",
-    });
-    contextIsHeaded = headed;
-    context.on("close", () => {
-      context = null;
-    });
-  }
-
-  return context;
+    console.error("瀏覽器閒置過久，已自動關閉");
+  }).catch((err) => console.error("閒置關閉瀏覽器失敗：", err));
 }
 
 /**
@@ -105,9 +157,11 @@ export async function openPage(
   return page;
 }
 
-export async function closeBrowser(): Promise<void> {
-  if (context) {
-    await context.close();
-    context = null;
-  }
+export function closeBrowser(): Promise<void> {
+  return serialize(async () => {
+    if (context) {
+      await context.close();
+      context = null;
+    }
+  });
 }

@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { PLATFORM_URLS, type Platform } from "../config.js";
-import { getContext } from "../browser/session.js";
+import { getContext, withIdleClose } from "../browser/session.js";
 
 // 各平台登入後一定會存在的 session cookie。
 // 比 DOM heuristic 可靠得多，而且不需要實際載入頁面。
@@ -26,7 +26,7 @@ export function registerCheckLogin(server: McpServer): void {
           .describe("要檢查的平台"),
       },
     },
-    async ({ platform }) => {
+    withIdleClose(async ({ platform }) => {
       const ctx = await getContext();
       const cookies = await ctx.cookies(PLATFORM_URLS[platform]);
       const cookieName = SESSION_COOKIES[platform];
@@ -39,6 +39,6 @@ export function registerCheckLogin(server: McpServer): void {
         : `❌ ${platform} 未登入。請在終端機執行 \`npm run login\`（會開啟瀏覽器視窗手動登入），或呼叫 open_login 工具。`;
 
       return { content: [{ type: "text", text: status }] };
-    },
+    }),
   );
 }
