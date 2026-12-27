@@ -9,7 +9,7 @@
 
 ---
 
-## 1. `browser-profile/` 等同於你的密碼（最高風險）
+## 1. `browser-profile-chrome/` 等同於你的密碼（最高風險）
 
 這個資料夾裝著 Instagram / Threads / Facebook / X 的完整登入 session cookies，**明文**存在磁碟上，而且**繞過 2FA**——任何人拿到就等於登入你所有帳號，不需要密碼、不需要第二道驗證。
 
@@ -21,7 +21,7 @@
 
 ### 該怎麼做
 
-- **絕不**把 `browser-profile/` 複製、壓縮、上傳、或放進任何會同步到雲端的位置。
+- **絕不**把 `browser-profile-chrome/` 複製、壓縮、上傳、或放進任何會同步到雲端的位置。
 - 專案不要放在 iCloud/Dropbox 等自動同步的資料夾底下。
 - 定期檢查各平台的「登入裝置／使用中的工作階段」清單，發現不明裝置就全部登出（等同讓這份 cookies 失效）。
 - 對相依套件保持節制，`npm audit` 有空跑一下；不要隨手 `npm install` 來路不明的套件。

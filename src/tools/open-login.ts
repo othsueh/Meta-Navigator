@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { PLATFORMS, PLATFORM_URLS } from "../config.js";
-import { openPage, withIdleClose } from "../browser/session.js";
+import { openLoginWindow, withIdleClose } from "../browser/session.js";
 
 export function registerOpenLogin(server: McpServer): void {
   server.registerTool(
@@ -9,9 +9,9 @@ export function registerOpenLogin(server: McpServer): void {
     {
       title: "開啟登入視窗",
       description:
-        "開啟一個有頭（headed）瀏覽器視窗到指定平台，讓使用者手動登入。" +
+        "用 Google Chrome 開啟視窗到指定平台，讓使用者手動登入。" +
         "登入狀態會存在 persistent profile 裡，之後的工具呼叫都會沿用。" +
-        "登入完成後使用者可以直接把視窗放著，下一次工具呼叫會自動切回背景模式。",
+        "使用者說登入完成之前不要呼叫其他工具，下一次工具呼叫會自動關閉登入視窗。",
       inputSchema: {
         platform: z
           .enum(PLATFORMS)
@@ -19,14 +19,14 @@ export function registerOpenLogin(server: McpServer): void {
       },
     },
     withIdleClose(async ({ platform }) => {
-      await openPage(PLATFORM_URLS[platform], { headed: true });
+      await openLoginWindow([PLATFORM_URLS[platform]]);
       return {
         content: [
           {
             type: "text",
             text:
               `已開啟 ${platform} 的瀏覽器視窗，請使用者在該視窗中手動完成登入` +
-              `（包含兩步驟驗證）。完成後可呼叫 check_login 確認。`,
+              `（包含兩步驟驗證）。等使用者說完成後再呼叫 check_login 確認。`,
           },
         ],
       };

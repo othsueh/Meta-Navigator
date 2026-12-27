@@ -11,3 +11,4 @@ dist/
 # skill 打包檔與 macOS 壓縮殘留，需要時再重新打包
 *.zip
 __MACOSX/
+browser-profile-chrome/

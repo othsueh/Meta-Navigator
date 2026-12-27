@@ -1,5 +1,7 @@
+import type { ChildProcess } from "node:child_process";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import {
+  BROWSER_CHANNEL,
   BROWSER_IDLE_TIMEOUT_MS,
   BROWSER_PROFILE_DIR,
   MIN_ACTION_INTERVAL_MS,
@@ -9,9 +11,10 @@ import {
   SESSION_COOKIES,
   type Platform,
 } from "../config.js";
+import { launchLoginChrome, quitChrome } from "./chrome.js";
 
 let context: BrowserContext | null = null;
-let contextIsHeaded = false;
+let loginChrome: ChildProcess | null = null;
 
 // 開關瀏覽器一律排隊執行：同一個 userDataDir 不能同時開兩個 context，
 // 並行的呼叫也不能在關閉途中拿到正要消失的 context
@@ -58,36 +61,48 @@ async function throttle(): Promise<void> {
 
 /**
  * 取得（或建立）persistent browser context。
- * 同一個 userDataDir 同時只能有一個 context，切換 headed/headless 時會重開。
+ * 同一個 userDataDir 同時只能被一個瀏覽器使用，登入視窗還開著的話會先關掉。
  */
-export function getContext(
-  opts: { headed?: boolean } = {},
-): Promise<BrowserContext> {
-  const headed = opts.headed ?? false;
-
+export function getContext(): Promise<BrowserContext> {
   return serialize(async () => {
-    if (context && contextIsHeaded !== headed) {
-      await context.close();
-      context = null;
-    }
+    await closeLoginWindow();
 
     if (!context) {
       const opened = await chromium.launchPersistentContext(
         BROWSER_PROFILE_DIR,
         {
-          headless: !headed,
+          channel: BROWSER_CHANNEL,
+          headless: true,
           viewport: { width: 1280, height: 900 },
           locale: "zh-TW",
         },
       );
       context = opened;
-      contextIsHeaded = headed;
       opened.on("close", () => {
         if (context === opened) context = null;
       });
     }
 
     return context;
+  });
+}
+
+async function closeLoginWindow(): Promise<void> {
+  if (!loginChrome) return;
+  await quitChrome(loginChrome);
+  loginChrome = null;
+}
+
+/** 開一般的 Chrome 視窗讓使用者手動登入，session 存進同一個 profile */
+export function openLoginWindow(urls: string[]): Promise<ChildProcess> {
+  return serialize(async () => {
+    await closeLoginWindow();
+    if (context) {
+      await context.close();
+      context = null;
+    }
+    loginChrome = await launchLoginChrome(urls);
+    return loginChrome;
   });
 }
 
@@ -124,8 +139,8 @@ export function withIdleClose<A extends unknown[], R>(
 
 function closeIfIdle(): void {
   void serialize(async () => {
-    // 有頭視窗是使用者正在登入用的，不自動關
-    if (activeOperations > 0 || !context || contextIsHeaded) return;
+    // 只關背景瀏覽器；登入視窗是使用者正在用的，不自動關
+    if (activeOperations > 0 || !context) return;
     await context.close();
     context = null;
     console.error("瀏覽器閒置過久，已自動關閉");
@@ -137,11 +152,9 @@ function closeIfIdle(): void {
  * （例如搜尋頁的第一批結果是載入期間的 XHR，載入完才掛就漏掉了）。
  * 一樣經過頻率保險絲。
  */
-export async function preparePage(
-  opts: { headed?: boolean } = {},
-): Promise<Page> {
+export async function preparePage(): Promise<Page> {
   await throttle();
-  const ctx = await getContext(opts);
+  const ctx = await getContext();
 
   // 重用第一個分頁，避免分頁越開越多
   return ctx.pages()[0] ?? (await ctx.newPage());
@@ -160,11 +173,8 @@ export async function navigateAndSettle(
  * 開啟指定 URL 並等待頁面穩定。所有工具都應該透過這個函式拿 Page，
  * 才會經過頻率保險絲。
  */
-export async function openPage(
-  url: string,
-  opts: { headed?: boolean } = {},
-): Promise<Page> {
-  const page = await preparePage(opts);
+export async function openPage(url: string): Promise<Page> {
+  const page = await preparePage();
   await navigateAndSettle(page, url);
   return page;
 }

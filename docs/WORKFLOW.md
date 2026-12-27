@@ -7,7 +7,7 @@
 1. **不猜 payload，先探測**。各平台的 GraphQL 結構沒有公開文件且常變，任何 marker（內嵌 script 的特徵 key、分頁 XHR 的 friendly name、JSON 路徑）都必須從「登入中的真實瀏覽器」dump 下來確認，不能憑印象或訓練資料寫。
 2. **分層不越界**。`tools/`（MCP 介面）→ `platforms/`（流程）→ `extractors/`（解析與 selector）→ `browser/`（session 與頻率保險絲）。平台改版時只修 `extractors/`，這是分層的全部意義。
 3. **頻率保險絲不可拆**：操作間隔 ≥ 5 秒、每小時 ≤ 60 次（`src/config.ts`）。所有拿 Page 的路徑都必須經過 `preparePage()` / `openPage()`，讓保險絲生效。
-4. **`browser-profile/` 內含登入 cookies**，已在 `.gitignore`，任何情況下不得進版控、不得外流、不得出現在 log 或 dump 的公開位置。
+4. **`browser-profile-chrome/` 內含登入 cookies**，已在 `.gitignore`，任何情況下不得進版控、不得外流、不得出現在 log 或 dump 的公開位置。
 
 ## 新增「讀取類」功能（feed / 搜尋 / 個人頁這一類）
 

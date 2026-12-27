@@ -2,17 +2,16 @@
 
 MCP server，讓任何支援 MCP 的 AI 工具（Claude Desktop、Claude Code、Cursor、VS Code、Gemini CLI、Codex……）代替你瀏覽 Instagram、Threads、Facebook 與 X：總結動態牆、關鍵字搜尋、讀特定帳號的貼文、收藏貼文（X 目前只支援動態牆，不需要 X API）。底層用 Playwright persistent context 操作已登入的網頁版。
 
-> ⚠️ 瀏覽器自動化違反 Meta 與 X 的服務條款，僅供個人帳號、唯讀為主、低頻率使用，風險自負。`browser-profile/` 內含登入 cookies，已列入 `.gitignore`，切勿外流。使用前請讀 [docs/SECURITY.md](docs/SECURITY.md)。
+> ⚠️ 瀏覽器自動化違反 Meta 與 X 的服務條款，僅供個人帳號、唯讀為主、低頻率使用，風險自負。`browser-profile-chrome/` 內含登入 cookies，已列入 `.gitignore`，切勿外流。使用前請讀 [docs/SECURITY.md](docs/SECURITY.md)。
 
 ## 安裝
 
-需求：Node.js 20 以上（開發時使用 22）。
+需求：Node.js 20 以上（開發時使用 22）、[Google Chrome](https://www.google.com/chrome/)（會用專案自己的 profile，不影響你平常的 Chrome）。
 
 ```bash
 git clone https://github.com/othsueh/tidepool.git
 cd tidepool
 npm install
-npx playwright install chromium
 npm run build
 ```
 
@@ -24,15 +23,15 @@ npm run build
 npm run login
 ```
 
-會開啟瀏覽器視窗，手動登入要用的平台後回終端機按 Enter。Session 存在專案內的 `browser-profile/`。之後可用 `npm run status` 檢查各平台的登入狀態。
+會開啟一般的 Google Chrome 視窗，手動登入要用的平台後回終端機按 Enter，接著會列出各平台的登入狀態。Session 存在專案內的 `browser-profile-chrome/`。之後可用 `npm run status` 檢查各平台的登入狀態。
 
 ### 從 Meta Navigator 升級
 
-Tidepool 就是改名後的 Meta Navigator，在原本的專案資料夾更新即可，`browser-profile/` 與登入狀態會留在原地：
+Tidepool 就是改名後的 Meta Navigator，在原本的專案資料夾更新即可。瀏覽器改用一般的 Google Chrome，讀不到舊的 `browser-profile/`，所以每個平台都要重新登入一次；確認新版正常後可自行刪除舊資料夾：
 
 1. 完全退出正在使用舊 server 的 AI 工具（profile 同時只能被一個瀏覽器使用）。
 2. 更新程式碼後執行 `npm install && npm run build`。
-3. `npm run login` 補登入 X。
+3. `npm run login` 登入所有要用的平台。
 4. 把 AI 工具設定裡的 server 名稱 `meta-navigator` 改成 `tidepool`（資料夾沒改名的話，路徑不用動）。
 5. 重新上傳 `skills/meta-digest`（名稱沿用，既有排程不必改 skill 名稱）。
 
@@ -281,7 +280,7 @@ src/
 
 頻率保險絲：操作間隔 ≥ 5 秒、每小時 ≤ 60 次，超過直接報錯（見 `src/config.ts`）。
 
-閒置自動關閉：背景瀏覽器在最後一次工具呼叫結束 5 分鐘後自動關閉，釋放記憶體與 `browser-profile/`；下次呼叫會自動重開。`open_login` 開的登入視窗不受影響。
+閒置自動關閉：背景瀏覽器在最後一次工具呼叫結束 5 分鐘後自動關閉，釋放記憶體與 `browser-profile-chrome/`；下次呼叫會自動重開。`open_login` 開的登入視窗不受影響。
 
 開發新功能（或修平台改版）請照 [docs/WORKFLOW.md](docs/WORKFLOW.md) 的探測流程做。
 
