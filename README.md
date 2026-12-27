@@ -28,12 +28,12 @@ npm run login
 
 ### 從 Meta Navigator 升級
 
-Tidepool 是 Meta Navigator 的後繼版本。想沿用原本三個平台的登入狀態：
+Tidepool 就是改名後的 Meta Navigator，在原本的專案資料夾更新即可，`browser-profile/` 與登入狀態會留在原地：
 
 1. 完全退出正在使用舊 server 的 AI 工具（profile 同時只能被一個瀏覽器使用）。
-2. 把舊專案的 `browser-profile/` **搬**（不要複製）到 Tidepool 專案根目錄。
+2. 更新程式碼後執行 `npm install && npm run build`。
 3. `npm run login` 補登入 X。
-4. 把 AI 工具設定裡的 `meta-navigator` 換成 `tidepool`，路徑指向新的 `dist/index.js`。
+4. 把 AI 工具設定裡的 server 名稱 `meta-navigator` 改成 `tidepool`（資料夾沒改名的話，路徑不用動）。
 5. 重新上傳 `skills/meta-digest`（名稱沿用，既有排程不必改 skill 名稱）。
 
 ## 接上你的 AI 工具
