@@ -200,6 +200,14 @@
     padding: 1px 6px;
   }
 
+  .group-head {
+    margin-top: 26px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--band-color);
+  }
+  .group-head:first-child { margin-top: 0; }
+
   .skipped-note {
     font-family: "PingFang TC", sans-serif;
     font-size: 14px;
@@ -314,6 +322,8 @@ const PALETTE = "morning-fishermen"; // ← agent 每次挑一個主題
   - 不用填顏色，會依順序從 PALETTE 自動指派。
   - 「已略過」posts 留空，改填 skippedSummary（一行說明略過了幾篇、
     什麼類型，並邀請使用者糾正）與 skippedCount（略過篇數）。
+  - 每篇可填 group（小主題名稱），同一 group 的貼文要排在一起，
+    模板會在換組時自動加小標題；不填就不顯示。
   - 以下為示意用的假資料。
 */
 const TOPICS = [
@@ -323,19 +333,19 @@ const TOPICS = [
     kicker: "你最常聊的主題",
     lede: "模型發佈與論文討論偏多，其中兩篇跟你最近在做的 MCP 有直接關聯。",
     posts: [
-      { author: "@ml_paperdaily（Threads）", platform: "Threads",
+      { group: "論文與工具", author: "@ml_paperdaily（Threads）", platform: "Threads",
         summary: "整理了這週三篇 speech emotion recognition 的新論文，指出以 SSL 特徵為底的方法在 cross-corpus 上仍然掉分嚴重。",
         time: "3 小時前", likes: 412, url: "https://www.threads.com/@ml_paperdaily/post/xxxx" },
-      { author: "@devtoolsfan（Threads）", platform: "Threads",
+      { group: "論文與工具", author: "@devtoolsfan（Threads）", platform: "Threads",
         summary: "在討論 MCP server 的權限模型：工具描述寫得太籠統會讓 agent 濫用，建議每個工具的副作用都寫進 description。",
         time: "5 小時前", likes: 288, url: "https://www.threads.com/@devtoolsfan/post/xxxx" },
-      { author: "科技島讀（Facebook）", platform: "Facebook",
+      { group: "產業與硬體", author: "科技島讀（Facebook）", platform: "Facebook",
         summary: "分析 Meta 最新一季財報：Reality Labs 虧損收窄，但廣告仍佔營收 96%，AI 助理的變現路線還不明朗。",
         time: "8 小時前", likes: 1530, url: "https://www.facebook.com/xxxx" },
-      { author: "@oss_weekly（Threads）", platform: "Threads",
+      { group: "產業與硬體", author: "@oss_weekly（Threads）", platform: "Threads",
         summary: "Playwright 1.62 釋出：persistent context 的 storage partition 行為有變，升級前先看 migration note。",
         time: "11 小時前", likes: 96, url: "https://www.threads.com/@oss_weekly/post/xxxx" },
-      { author: "@gpu_poor（Threads）", platform: "Threads",
+      { group: "產業與硬體", author: "@gpu_poor（Threads）", platform: "Threads",
         summary: "用兩張 4090 跑 70B 量化模型的實測心得：推論速度可用，但長 context 下 KV cache 還是爆記憶體。",
         time: "13 小時前", likes: 674, url: "https://www.threads.com/@gpu_poor/post/xxxx" },
     ],
@@ -438,6 +448,7 @@ TOPICS.forEach((t, i) => {
         ${
           t.posts.length
             ? t.posts.map((p, j) => `
+              ${p.group && p.group !== t.posts[j - 1]?.group ? `<h3 class="group-head">${esc(p.group)}</h3>` : ""}
               <article class="card">
                 <span class="no">${String(j + 1).padStart(2, "0")}</span>
                 <div class="body">
