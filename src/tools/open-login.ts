@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { PLATFORM_URLS } from "../config.js";
+import { PLATFORMS, PLATFORM_URLS } from "../config.js";
 import { openPage, withIdleClose } from "../browser/session.js";
 
 export function registerOpenLogin(server: McpServer): void {
@@ -14,7 +14,7 @@ export function registerOpenLogin(server: McpServer): void {
         "登入完成後使用者可以直接把視窗放著，下一次工具呼叫會自動切回背景模式。",
       inputSchema: {
         platform: z
-          .enum(["instagram", "threads", "facebook"])
+          .enum(PLATFORMS)
           .describe("要登入的平台"),
       },
     },

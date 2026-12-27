@@ -1,5 +1,5 @@
 /**
- * 手動登入用的 script：開啟有頭瀏覽器，三個平台各開一個分頁，
+ * 手動登入用的 script：開啟有頭瀏覽器，所有平台各開一個分頁，
  * 登入完成後回到終端機按 Enter，session 會存進 browser-profile/。
  *
  * 執行方式：npm run login
@@ -23,7 +23,7 @@ for (let i = 0; i < entries.length; i++) {
   console.log(`已開啟 ${platform}：${url}`);
 }
 
-console.log("\n請在瀏覽器視窗中逐一登入三個平台（含兩步驟驗證）。");
+console.log("\n請在瀏覽器視窗中逐一登入所有平台（含兩步驟驗證）。");
 console.log("全部登入完成後，回到這裡按 Enter 結束並儲存 session。\n");
 
 const rl = readline.createInterface({

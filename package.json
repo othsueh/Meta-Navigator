@@ -1,7 +1,7 @@
 {
-  "name": "meta-navigator",
-  "version": "0.1.0",
-  "description": "MCP server that lets an agent browse Meta platforms (Instagram, Threads, Facebook) for you",
+  "name": "tidepool",
+  "version": "0.2.0",
+  "description": "MCP server that lets an agent browse Instagram, Threads, Facebook and X for you",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
@@ -9,6 +9,8 @@
     "dev": "tsx src/index.ts",
     "login": "tsx scripts/login.ts",
     "status": "tsx scripts/status.ts",
+    "probe:x": "tsx scripts/probe-x.ts",
+    "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

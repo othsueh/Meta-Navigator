@@ -2,32 +2,36 @@ import type { Page, Response } from "playwright";
 import { preparePage, navigateAndSettle } from "../browser/session.js";
 
 /**
- * 三個平台的 feed 抓取流程相同：
- * 1. 開首頁，解析內嵌 JSON 拿第一批貼文
+ * 各平台的 feed 抓取流程相同：
+ * 1. 開首頁，解析內嵌 JSON 拿第一批貼文（X 沒有內嵌，第一批也是 XHR）
  * 2. 捲動觸發 lazy load，攔截分頁 GraphQL 回應（同一個 parser 解析）
  * 3. 以 key 去重，湊滿 count 或捲到上限為止
  * 平台差異全部收在 FeedSource 裡。
  */
 export interface FeedSource<T> {
   url: string;
-  /** 分頁 GraphQL 的 friendly name 是否屬於這個 feed */
+  /** 分頁 GraphQL 的 friendly name（X 是 operation name） 是否屬於這個 feed */
   matchesPagination(friendlyName: string): boolean;
   /** 解析內嵌 script 或 XHR body（可能是多行 JSON stream） */
   parseBody(text: string): T[];
   /** 挑出可能含 feed 資料的內嵌 script 原文 */
   isFeedScript(text: string): boolean;
   keyOf(item: T): string;
+  /** 頁面載入後、開始捲動前要做的事（例如切換分頁） */
+  afterNavigate?(page: Page): Promise<void>;
 }
 
 const MAX_SCROLLS = 8;
 const SCROLL_WAIT_MS = 2_500;
 
+/** GraphQL 查詢名稱：Meta 放在 header 或 body，X 放在網址最後一段 */
 export function getFriendlyName(res: Response): string {
   return (
     res.request().headers()["x-fb-friendly-name"] ??
     new URLSearchParams(res.request().postData() ?? "").get(
       "fb_api_req_friendly_name",
     ) ??
+    res.url().match(/\/graphql\/[^/]+\/([^/?#]+)/)?.[1] ??
     ""
   );
 }
@@ -86,6 +90,7 @@ export async function collectFeed<T>(
 
   try {
     await navigateAndSettle(page, source.url);
+    await source.afterNavigate?.(page);
     const embedded = await page.evaluate(() => {
       // tsx(esbuild) 的 __name 注入問題，見 extractors/instagram.ts
       (globalThis as { __name?: unknown }).__name ??= (fn: unknown) => fn;

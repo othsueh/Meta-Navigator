@@ -1,14 +1,14 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { withIdleClose } from "../browser/session.js";
-import type { Platform } from "../config.js";
+import { META_PLATFORMS, type MetaPlatform } from "../config.js";
 import type { FeedPost } from "../platforms/types.js";
 import { getThreadsUserPosts } from "../platforms/threads.js";
 import { getIgUserPosts } from "../platforms/instagram.js";
 import { getFbUserPosts } from "../platforms/facebook.js";
 
 const FETCHERS: Record<
-  Platform,
+  MetaPlatform,
   (user: string, count: number) => Promise<FeedPost[]>
 > = {
   threads: getThreadsUserPosts,
@@ -30,7 +30,7 @@ export function registerGetUserPosts(server: McpServer): void {
         "Facebook 非好友可見的內容受對方隱私設定限制，實際抓到的可能比要求的少。",
       inputSchema: {
         platform: z
-          .enum(["instagram", "threads", "facebook"])
+          .enum(META_PLATFORMS)
           .describe("要讀取的平台"),
         user: z
           .string()

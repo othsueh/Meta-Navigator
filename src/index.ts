@@ -9,8 +9,8 @@ import { registerGetUserPosts } from "./tools/get-user-posts.js";
 import { registerBookmarkPost } from "./tools/bookmark-post.js";
 
 const server = new McpServer({
-  name: "meta-navigator",
-  version: "0.1.0",
+  name: "tidepool",
+  version: "0.2.0",
 });
 
 registerCheckLogin(server);
@@ -34,4 +34,4 @@ process.stdin.on("close", shutdown);
 const transport = new StdioServerTransport();
 await server.connect(transport);
 // stdout 是 MCP 的通訊管道，log 一律走 stderr
-console.error("meta-navigator MCP server running on stdio");
+console.error("tidepool MCP server running on stdio");

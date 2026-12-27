@@ -1,14 +1,14 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { withIdleClose } from "../browser/session.js";
-import type { Platform } from "../config.js";
+import { META_PLATFORMS, type MetaPlatform } from "../config.js";
 import type { FeedPost } from "../platforms/types.js";
 import { searchThreadsPosts } from "../platforms/threads.js";
 import { searchIgPosts } from "../platforms/instagram.js";
 import { searchFbPosts } from "../platforms/facebook.js";
 
 const SEARCHERS: Record<
-  Platform,
+  MetaPlatform,
   (query: string, count: number) => Promise<FeedPost[]>
 > = {
   threads: searchThreadsPosts,
@@ -30,7 +30,7 @@ export function registerSearchPosts(server: McpServer): void {
         "Threads 與 Facebook 對長查詢的支援好得多。",
       inputSchema: {
         platform: z
-          .enum(["instagram", "threads", "facebook"])
+          .enum(META_PLATFORMS)
           .describe("要搜尋的平台"),
         query: z.string().min(1).describe("搜尋關鍵字，例如「AI 工具」"),
         count: z

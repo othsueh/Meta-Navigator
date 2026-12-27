@@ -1,16 +1,16 @@
-# Meta Navigator
+# Tidepool
 
-MCP server，讓任何支援 MCP 的 AI 工具（Claude Desktop、Claude Code、Cursor、VS Code、Gemini CLI、Codex……）代替你瀏覽 Meta 平台（Instagram / Threads / Facebook）：總結動態牆、關鍵字搜尋、讀特定帳號的貼文、收藏貼文。底層用 Playwright persistent context 操作已登入的網頁版。
+MCP server，讓任何支援 MCP 的 AI 工具（Claude Desktop、Claude Code、Cursor、VS Code、Gemini CLI、Codex……）代替你瀏覽 Instagram、Threads、Facebook 與 X：總結動態牆、關鍵字搜尋、讀特定帳號的貼文、收藏貼文（X 目前只支援動態牆，不需要 X API）。底層用 Playwright persistent context 操作已登入的網頁版。
 
-> ⚠️ 瀏覽器自動化違反 Meta 服務條款，僅供個人帳號、唯讀為主、低頻率使用，風險自負。`browser-profile/` 內含登入 cookies，已列入 `.gitignore`，切勿外流。使用前請讀 [docs/SECURITY.md](docs/SECURITY.md)。
+> ⚠️ 瀏覽器自動化違反 Meta 與 X 的服務條款，僅供個人帳號、唯讀為主、低頻率使用，風險自負。`browser-profile/` 內含登入 cookies，已列入 `.gitignore`，切勿外流。使用前請讀 [docs/SECURITY.md](docs/SECURITY.md)。
 
 ## 安裝
 
 需求：Node.js 20 以上（開發時使用 22）。
 
 ```bash
-git clone https://github.com/othsueh/Meta-Navigator.git
-cd Meta-Navigator
+git clone https://github.com/othsueh/tidepool.git
+cd tidepool
 npm install
 npx playwright install chromium
 npm run build
@@ -24,13 +24,23 @@ npm run build
 npm run login
 ```
 
-會開啟瀏覽器視窗，手動登入三個平台後回終端機按 Enter。Session 存在專案內的 `browser-profile/`。之後可用 `npm run status` 檢查三個平台的登入狀態。
+會開啟瀏覽器視窗，手動登入要用的平台後回終端機按 Enter。Session 存在專案內的 `browser-profile/`。之後可用 `npm run status` 檢查各平台的登入狀態。
+
+### 從 Meta Navigator 升級
+
+Tidepool 是 Meta Navigator 的後繼版本。想沿用原本三個平台的登入狀態：
+
+1. 完全退出正在使用舊 server 的 AI 工具（profile 同時只能被一個瀏覽器使用）。
+2. 把舊專案的 `browser-profile/` **搬**（不要複製）到 Tidepool 專案根目錄。
+3. `npm run login` 補登入 X。
+4. 把 AI 工具設定裡的 `meta-navigator` 換成 `tidepool`，路徑指向新的 `dist/index.js`。
+5. 重新上傳 `skills/meta-digest`（名稱沿用，既有排程不必改 skill 名稱）。
 
 ## 接上你的 AI 工具
 
 本專案是標準的 **stdio MCP server**，任何支援本地（stdio）MCP server 的工具都能用。設定內容都是同一件事：用 `node` 啟動 `dist/index.js`，差別只在各工具的設定檔位置與格式。
 
-下面所有範例中的 `/ABSOLUTE/PATH/TO/Meta-Navigator` 請換成你 clone 下來的**絕對路徑**（在專案目錄執行 `pwd` 可取得；Windows 的 JSON 內路徑要寫成 `C:\\Users\\you\\Meta-Navigator\\dist\\index.js`）。
+下面所有範例中的 `/ABSOLUTE/PATH/TO/tidepool` 請換成你 clone 下來的**絕對路徑**（在專案目錄執行 `pwd` 可取得；Windows 的 JSON 內路徑要寫成 `C:\\Users\\you\\tidepool\\dist\\index.js`）。
 
 | 工具 | 狀態 | 設定方式 |
 |---|---|---|
@@ -62,20 +72,20 @@ npm run login
 ```json
 {
   "mcpServers": {
-    "meta-navigator": {
+    "tidepool": {
       "command": "node",
-      "args": ["/ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js"]
+      "args": ["/ABSOLUTE/PATH/TO/tidepool/dist/index.js"]
     }
   }
 }
 ```
 
-完全退出並重啟 Claude Desktop，在對話框左下角的「+」→ Connectors 裡就會看到 `meta-navigator` 與它的工具。
+完全退出並重啟 Claude Desktop，在對話框左下角的「+」→ Connectors 裡就會看到 `tidepool` 與它的工具。
 
 ### Claude Code
 
 ```bash
-claude mcp add --transport stdio meta-navigator -- node /ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js
+claude mcp add --transport stdio tidepool -- node /ABSOLUTE/PATH/TO/tidepool/dist/index.js
 ```
 
 預設只對目前專案目錄生效；想在所有專案都能用，加上 `--scope user`。用 `claude mcp list` 確認狀態顯示 `✓ Connected`，或在對話中輸入 `/mcp`。
@@ -87,9 +97,9 @@ claude mcp add --transport stdio meta-navigator -- node /ABSOLUTE/PATH/TO/Meta-N
 ```json
 {
   "mcpServers": {
-    "meta-navigator": {
+    "tidepool": {
       "command": "node",
-      "args": ["/ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js"]
+      "args": ["/ABSOLUTE/PATH/TO/tidepool/dist/index.js"]
     }
   }
 }
@@ -104,10 +114,10 @@ claude mcp add --transport stdio meta-navigator -- node /ABSOLUTE/PATH/TO/Meta-N
 ```json
 {
   "servers": {
-    "meta-navigator": {
+    "tidepool": {
       "type": "stdio",
       "command": "node",
-      "args": ["/ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js"]
+      "args": ["/ABSOLUTE/PATH/TO/tidepool/dist/index.js"]
     }
   }
 }
@@ -116,7 +126,7 @@ claude mcp add --transport stdio meta-navigator -- node /ABSOLUTE/PATH/TO/Meta-N
 或用指令列一次加到使用者設定：
 
 ```bash
-code --add-mcp '{"name":"meta-navigator","command":"node","args":["/ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js"]}'
+code --add-mcp '{"name":"tidepool","command":"node","args":["/ABSOLUTE/PATH/TO/tidepool/dist/index.js"]}'
 ```
 
 Command Palette 執行 **MCP: List Servers** 可看到狀態並啟動。
@@ -128,9 +138,9 @@ Command Palette 執行 **MCP: List Servers** 可看到狀態並啟動。
 ```json
 {
   "mcpServers": {
-    "meta-navigator": {
+    "tidepool": {
       "command": "node",
-      "args": ["/ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js"]
+      "args": ["/ABSOLUTE/PATH/TO/tidepool/dist/index.js"]
     }
   }
 }
@@ -143,9 +153,9 @@ Cline 面板 → MCP Servers 圖示 → Configure → Configure MCP Servers，�
 ```json
 {
   "mcpServers": {
-    "meta-navigator": {
+    "tidepool": {
       "command": "node",
-      "args": ["/ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js"],
+      "args": ["/ABSOLUTE/PATH/TO/tidepool/dist/index.js"],
       "disabled": false,
       "autoApprove": []
     }
@@ -158,7 +168,7 @@ Cline CLI 的設定檔在 `~/.cline/mcp.json`，格式相同。
 ### Gemini CLI
 
 ```bash
-gemini mcp add meta-navigator node /ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js
+gemini mcp add tidepool node /ABSOLUTE/PATH/TO/tidepool/dist/index.js
 ```
 
 或直接編輯 `~/.gemini/settings.json` 的 `mcpServers`（格式同 Cursor）。在對話中輸入 `/mcp` 可確認連線與工具清單。
@@ -170,15 +180,15 @@ gemini mcp add meta-navigator node /ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.j
 ### OpenAI Codex CLI / ChatGPT 桌面版 / Codex IDE 擴充
 
 ```bash
-codex mcp add meta-navigator -- node /ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js
+codex mcp add tidepool -- node /ABSOLUTE/PATH/TO/tidepool/dist/index.js
 ```
 
 等同於在 `~/.codex/config.toml` 加入：
 
 ```toml
-[mcp_servers.meta-navigator]
+[mcp_servers.tidepool]
 command = "node"
-args = ["/ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js"]
+args = ["/ABSOLUTE/PATH/TO/tidepool/dist/index.js"]
 ```
 
 依 OpenAI 文件，ChatGPT 桌面版、Codex CLI 與 IDE 擴充共用這份設定，設定一次即可在三者間切換。ChatGPT 網頁版不能連本地 server。
@@ -190,9 +200,9 @@ Settings → AI → MCP Servers → Add Server → Add Local Server，或直接�
 ```json
 {
   "context_servers": {
-    "meta-navigator": {
+    "tidepool": {
       "command": "node",
-      "args": ["/ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js"],
+      "args": ["/ABSOLUTE/PATH/TO/tidepool/dist/index.js"],
       "env": {}
     }
   }
@@ -213,9 +223,9 @@ Settings → Tools → AI Assistant → Model Context Protocol (MCP) → 新增�
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "meta-navigator": {
+    "tidepool": {
       "type": "local",
-      "command": ["node", "/ABSOLUTE/PATH/TO/Meta-Navigator/dist/index.js"],
+      "command": ["node", "/ABSOLUTE/PATH/TO/tidepool/dist/index.js"],
       "enabled": true
     }
   }
@@ -228,10 +238,12 @@ Settings → Tools → AI Assistant → Model Context Protocol (MCP) → 新增�
 |---|---|---|
 | `check_login` | ✅ | 檢查平台登入狀態 |
 | `open_login` | ✅ | 開有頭視窗手動登入 |
-| `get_feed` | ✅ 三平台 | 讀取動態牆結構化貼文（作者、內文、讚數、連結），FB 濾掉贊助貼文 |
-| `search_posts` | ✅ 三平台 | 關鍵字搜尋公開貼文，回傳結構同 `get_feed`；IG 只吃熱門主題詞，長尾詞常查無結果 |
-| `get_user_posts` | ✅ 三平台 | 讀取特定帳號的個人頁貼文（handle、FB 自訂名稱／數字 ID、或個人頁網址），回傳結構同 `get_feed` |
-| `bookmark_post` | ✅ 三平台 | 從網址自動判斷平台並收藏，收藏後驗證 |
+| `get_feed` | ✅ Meta 三平台<br>🧪 X | 讀取動態牆結構化貼文（作者、內文、讚數、連結），濾掉廣告。X 預設讀「正在跟隨」並濾掉回覆，`x_tab: "for_you"` 改讀「為你推薦」 |
+| `search_posts` | ✅ Meta 三平台 | 關鍵字搜尋公開貼文，回傳結構同 `get_feed`；IG 只吃熱門主題詞，長尾詞常查無結果 |
+| `get_user_posts` | ✅ Meta 三平台 | 讀取特定帳號的個人頁貼文（handle、FB 自訂名稱／數字 ID、或個人頁網址），回傳結構同 `get_feed` |
+| `bookmark_post` | ✅ Meta 三平台 | 從網址自動判斷平台並收藏，收藏後驗證 |
+
+🧪 X 只用合成資料與模擬頁面測過，尚未在登入中的真實帳號上驗證。
 
 搭配 [`skills/meta-digest`](skills/meta-digest/SKILL.md) 這個 skill，可以讓 Claude 把 `get_feed` / `search_posts` 的結果依興趣分群並產生視覺化摘要。
 
@@ -251,6 +263,8 @@ npx -y @modelcontextprotocol/inspector --cli node dist/index.js --method tools/l
 
 **工具回報未登入。** 在專案目錄跑 `npm run status` 檢查；session 過期就重跑 `npm run login`。
 
+**X 抓不到資料。** 跑 `npm run probe:x`，會列出首頁實際打了哪些 GraphQL 查詢、parser 認得幾篇（不印貼文內容），再對照 `src/extractors/x.ts` 的查詢名稱。
+
 **第一次呼叫很慢。** 工具會真的開瀏覽器載入頁面，加上頻率保險絲，一次 20–30 秒屬正常。
 
 ## 架構
@@ -262,14 +276,14 @@ src/
 ├── tools/            # MCP 工具層（AI 工具看到的介面）
 ├── browser/          # Playwright session 管理 + 頻率保險絲
 ├── platforms/        # 平台 adapter（流程邏輯）
-└── extractors/       # selector 與 DOM 解析（Meta 改版只修這裡）
+└── extractors/       # selector 與 DOM 解析（平台改版先查這裡）
 ```
 
 頻率保險絲：操作間隔 ≥ 5 秒、每小時 ≤ 60 次，超過直接報錯（見 `src/config.ts`）。
 
 閒置自動關閉：背景瀏覽器在最後一次工具呼叫結束 5 分鐘後自動關閉，釋放記憶體與 `browser-profile/`；下次呼叫會自動重開。`open_login` 開的登入視窗不受影響。
 
-開發新功能（或修 Meta 改版）請照 [docs/WORKFLOW.md](docs/WORKFLOW.md) 的探測流程做。
+開發新功能（或修平台改版）請照 [docs/WORKFLOW.md](docs/WORKFLOW.md) 的探測流程做。
 
 ## 授權
 

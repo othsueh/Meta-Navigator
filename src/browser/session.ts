@@ -5,6 +5,9 @@ import {
   MIN_ACTION_INTERVAL_MS,
   MAX_ACTIONS_PER_HOUR,
   PAGE_SETTLE_MS,
+  PLATFORM_URLS,
+  SESSION_COOKIES,
+  type Platform,
 } from "../config.js";
 
 let context: BrowserContext | null = null;
@@ -86,6 +89,15 @@ export function getContext(
 
     return context;
   });
+}
+
+/** 平台是否已有登入 session cookie（不載入頁面；過期的 cookie 偵測不到） */
+export async function hasSession(platform: Platform): Promise<boolean> {
+  const ctx = await getContext();
+  const cookies = await ctx.cookies(PLATFORM_URLS[platform]);
+  return cookies.some(
+    (c) => c.name === SESSION_COOKIES[platform] && c.value.length > 0,
+  );
 }
 
 /**

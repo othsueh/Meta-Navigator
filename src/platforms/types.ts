@@ -7,6 +7,8 @@ export interface FeedPost {
   timestamp?: string;
   likes?: number;
   url?: string;
+  /** 轉推者的帳號（目前只有 X 會填）；author 一律是原作者 */
+  repostedBy?: string;
 }
 
 /**

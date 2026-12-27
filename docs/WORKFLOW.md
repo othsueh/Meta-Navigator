@@ -1,17 +1,17 @@
 # 開發工作流程
 
-這份文件描述 Meta Navigator 的功能開發方法論——每個現有工具（`get_feed`、`search_posts`、`get_user_posts`、`bookmark_post`…）都是照這套流程做出來的。新功能請沿用同一套，改版修復也照同樣的探測步驟重跑一次。
+這份文件描述 Tidepool 的功能開發方法論——每個現有工具（`get_feed`、`search_posts`、`get_user_posts`、`bookmark_post`…）都是照這套流程做出來的。新功能請沿用同一套，改版修復也照同樣的探測步驟重跑一次。
 
 ## 核心原則
 
-1. **不猜 payload，先探測**。Meta 的 GraphQL 結構沒有公開文件且常變，任何 marker（內嵌 script 的特徵 key、分頁 XHR 的 friendly name、JSON 路徑）都必須從「登入中的真實瀏覽器」dump 下來確認，不能憑印象或訓練資料寫。
-2. **分層不越界**。`tools/`（MCP 介面）→ `platforms/`（流程）→ `extractors/`（解析與 selector）→ `browser/`（session 與頻率保險絲）。Meta 改版時只修 `extractors/`，這是分層的全部意義。
+1. **不猜 payload，先探測**。各平台的 GraphQL 結構沒有公開文件且常變，任何 marker（內嵌 script 的特徵 key、分頁 XHR 的 friendly name、JSON 路徑）都必須從「登入中的真實瀏覽器」dump 下來確認，不能憑印象或訓練資料寫。
+2. **分層不越界**。`tools/`（MCP 介面）→ `platforms/`（流程）→ `extractors/`（解析與 selector）→ `browser/`（session 與頻率保險絲）。平台改版時只修 `extractors/`，這是分層的全部意義。
 3. **頻率保險絲不可拆**：操作間隔 ≥ 5 秒、每小時 ≤ 60 次（`src/config.ts`）。所有拿 Page 的路徑都必須經過 `preparePage()` / `openPage()`，讓保險絲生效。
 4. **`browser-profile/` 內含登入 cookies**，已在 `.gitignore`，任何情況下不得進版控、不得外流、不得出現在 log 或 dump 的公開位置。
 
 ## 新增「讀取類」功能（feed / 搜尋 / 個人頁這一類）
 
-三個平台的讀取功能都是同一個模式，由 `src/platforms/feed-collector.ts` 的 `collectFeed` 統一實作：
+各平台的讀取功能都是同一個模式，由 `src/platforms/feed-collector.ts` 的 `collectFeed` 統一實作：
 
 > 開頁 → 解析內嵌 `script[type="application/json"]` 拿第一批 → 捲動觸發 lazy load → 攔截分頁 GraphQL XHR（以 `x-fb-friendly-name` 辨識）→ 以 key 去重 → 湊滿 count。
 
@@ -61,6 +61,8 @@
 - **IG 搜尋與個人頁的第一批結果不內嵌在 HTML**，全走載入期 XHR——這就是 listener 必須在導航前掛好的原因。
 - **FB 的分頁 XHR body 是多行 JSON stream**（一行一個 JSON），用 `parseJsonLines` 處理；FB 結構深且常變，不硬記路徑，用 `deepFind` / `deepCollect` 深度搜尋。
 - **FB 顯示名稱不唯一**，個人頁定位要靠自訂名稱、數字 ID 或整段網址。
+- **X 首頁完全不內嵌資料**，第一批就是 XHR；查詢名稱在網址最後一段（`/graphql/{queryId}/HomeLatestTimeline`），不在 `x-fb-friendly-name`。兩個分頁是不同查詢，靠 `afterNavigate` 切換。用 `npm run probe:x` 探測。
+- **X 的實作例外地先於實機探測完成**，payload 特徵尚待登入帳號確認；確認後請刪掉這行與 README 的 🧪 註記。
 - IG 個人頁貼文格**包含共同作者的合作貼文**，如實回傳。
 
 ## 呈現層（skills/meta-digest）
@@ -74,7 +76,7 @@ MCP server 只管回資料；**資料怎麼呈現由 Claude Desktop 的 skill �
 
 ## 每次改完的收尾
 
-1. `npm run build`（tsc 過了才算數）。
+1. `npm run build`（tsc 過了才算數）與 `npm test`。
 2. 實機測試至少各平台一次。
 3. README 工具表與相關文件同步。
 4. MCP server 有改的話，提醒使用者重啟 Claude Desktop 才會載入新工具。
