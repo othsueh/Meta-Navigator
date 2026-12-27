@@ -158,6 +158,76 @@ test("舊版 payload 的帳號名稱在 legacy", () => {
   assert.equal(parse(item(old))[0].username, "old");
 });
 
+/** 新版格式（2026-12）：內容不在 legacy，類型標記在 __typename */
+function newTweet(id: string, user: string, fullText: string, extra: Obj = {}): Obj {
+  return {
+    __typename: "Tweet",
+    rest_id: id,
+    core: { user_results: { result: { core: { screen_name: user, name: user } } } },
+    legacy: { lang: "zh" },
+    details: { full_text: fullText, created_at_ms: 1798246923000 },
+    counts: { favorite_count: 5 },
+    ...extra,
+  };
+}
+const newItem = (result: Obj, extra: Obj = {}) => ({
+  __typename: "TimelineTweet",
+  tweet_results: { result },
+  ...extra,
+});
+
+test("新版格式：內文、連結、媒體、引用、讚數", () => {
+  const [post] = parse(
+    newItem(
+      newTweet("1", "amy", "看 https://t.co/aaa https://t.co/bbb", {
+        url_entities: [
+          { url: "https://t.co/aaa", expanded_url: "https://example.com/" },
+        ],
+        media_entities2: [{ type: "photo" }],
+        quoted_tweet_results: { result: newTweet("2", "bob", "原文") },
+      }),
+    ),
+  );
+  assert.deepEqual(post, {
+    id: "1",
+    username: "amy",
+    name: "amy",
+    text: "看 https://example.com/\n［引用 @bob］原文",
+    createdAt: new Date(1798246923000).toISOString(),
+    likeCount: 5,
+    hasMedia: true,
+    repostedBy: null,
+  });
+});
+
+test("新版格式：濾掉廣告與回覆", () => {
+  const posts = parse(
+    newItem(newTweet("1", "ad", "x"), { promotedMetadata: {} }),
+    newItem(newTweet("2", "amy", "x", { reply_to_results: { rest_id: "9" } })),
+    newItem(newTweet("3", "bob", "x"), { promotedMetadata: null }),
+  );
+  assert.deepEqual(
+    posts.map((p) => p.id),
+    ["3"],
+  );
+});
+
+test("新版格式：轉推以原作者呈現並記下轉推者", () => {
+  const [post] = parse(
+    newItem(
+      newTweet("2", "amy", "RT @origin: 完整…", {
+        legacy: {
+          retweeted_status_results: { result: newTweet("1", "origin", "完整內容") },
+        },
+      }),
+    ),
+  );
+  assert.equal(post.id, "1");
+  assert.equal(post.username, "origin");
+  assert.equal(post.text, "完整內容");
+  assert.equal(post.repostedBy, "amy");
+});
+
 test("非 JSON 內容回空陣列", () => {
   assert.deepEqual(parseXTimelineText("Rate limit exceeded"), []);
 });

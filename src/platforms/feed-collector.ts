@@ -19,6 +19,8 @@ export interface FeedSource<T> {
   keyOf(item: T): string;
   /** 頁面載入後、開始捲動前要做的事（例如切換分頁） */
   afterNavigate?(page: Page): Promise<void>;
+  /** 需要開有視窗的瀏覽器才讀得到 */
+  headed?: boolean;
 }
 
 const MAX_SCROLLS = 8;
@@ -63,7 +65,7 @@ export async function collectFeed<T>(
   source: FeedSource<T>,
   count: number,
 ): Promise<T[]> {
-  const page: Page = await preparePage();
+  const page: Page = await preparePage({ headed: source.headed });
 
   const byKey = new Map<string, T>();
   const addAll = (items: T[]) => {

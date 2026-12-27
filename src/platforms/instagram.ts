@@ -30,6 +30,15 @@ function toIgFeedPost(raw: RawIgFeedPost): FeedPost {
   };
 }
 
+/** 新 profile 第一次開首頁會跳「開啟通知」對話框並鎖住捲動，按「稍後再說」關掉 */
+async function dismissNotificationPrompt(page: Page): Promise<void> {
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^(稍後再說|Not Now)$/i })
+    .click({ timeout: 2_000 })
+    .catch(() => {}); // 多數時候不會出現
+}
+
 /** 讀取 IG 首頁 feed（你追蹤的帳號＋演算法推薦，已濾掉廣告單元） */
 export async function getIgFeed(count: number): Promise<FeedPost[]> {
   const posts = await collectFeed(
@@ -39,6 +48,7 @@ export async function getIgFeed(count: number): Promise<FeedPost[]> {
       parseBody: parseIgFeedText,
       isFeedScript: (text) => text.includes(IG_FEED_CONNECTION_KEY),
       keyOf: (p) => p.pk,
+      afterNavigate: dismissNotificationPrompt,
     },
     count,
   );

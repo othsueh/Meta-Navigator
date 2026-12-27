@@ -14,6 +14,7 @@ import {
 import { launchLoginChrome, quitChrome } from "./chrome.js";
 
 let context: BrowserContext | null = null;
+let contextIsHeaded = false;
 let loginChrome: ChildProcess | null = null;
 
 // 開關瀏覽器一律排隊執行：同一個 userDataDir 不能同時開兩個 context，
@@ -27,6 +28,8 @@ function serialize<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 let activeOperations = 0;
+// 工具一次只跑一個：大家共用同一個分頁，而且切換有無視窗時會重開瀏覽器
+let operationQueue: Promise<unknown> = Promise.resolve();
 let idleTimer: NodeJS.Timeout | undefined;
 
 const actionTimestamps: number[] = [];
@@ -62,22 +65,32 @@ async function throttle(): Promise<void> {
 /**
  * 取得（或建立）persistent browser context。
  * 同一個 userDataDir 同時只能被一個瀏覽器使用，登入視窗還開著的話會先關掉。
+ * headed 為 true 時一定開有視窗的瀏覽器；沒指定就沿用已開的，沒有才開背景的。
  */
-export function getContext(): Promise<BrowserContext> {
+export function getContext(
+  opts: { headed?: boolean } = {},
+): Promise<BrowserContext> {
+  const headed = opts.headed ?? false;
+
   return serialize(async () => {
     await closeLoginWindow();
+    if (context && headed && !contextIsHeaded) {
+      await context.close();
+      context = null;
+    }
 
     if (!context) {
       const opened = await chromium.launchPersistentContext(
         BROWSER_PROFILE_DIR,
         {
           channel: BROWSER_CHANNEL,
-          headless: true,
+          headless: !headed,
           viewport: { width: 1280, height: 900 },
           locale: "zh-TW",
         },
       );
       context = opened;
+      contextIsHeaded = headed;
       opened.on("close", () => {
         if (context === opened) context = null;
       });
@@ -107,8 +120,11 @@ export function openLoginWindow(urls: string[]): Promise<ChildProcess> {
 }
 
 /** 平台是否已有登入 session cookie（不載入頁面；過期的 cookie 偵測不到） */
-export async function hasSession(platform: Platform): Promise<boolean> {
-  const ctx = await getContext();
+export async function hasSession(
+  platform: Platform,
+  opts: { headed?: boolean } = {},
+): Promise<boolean> {
+  const ctx = await getContext(opts);
   const cookies = await ctx.cookies(PLATFORM_URLS[platform]);
   return cookies.some(
     (c) => c.name === SESSION_COOKIES[platform] && c.value.length > 0,
@@ -126,7 +142,9 @@ export function withIdleClose<A extends unknown[], R>(
     activeOperations++;
     clearTimeout(idleTimer);
     try {
-      return await handler(...args);
+      const run = operationQueue.then(() => handler(...args));
+      operationQueue = run.catch(() => {});
+      return await run;
     } finally {
       activeOperations--;
       if (activeOperations === 0) {
@@ -152,9 +170,11 @@ function closeIfIdle(): void {
  * （例如搜尋頁的第一批結果是載入期間的 XHR，載入完才掛就漏掉了）。
  * 一樣經過頻率保險絲。
  */
-export async function preparePage(): Promise<Page> {
+export async function preparePage(
+  opts: { headed?: boolean } = {},
+): Promise<Page> {
   await throttle();
-  const ctx = await getContext();
+  const ctx = await getContext(opts);
 
   // 重用第一個分頁，避免分頁越開越多
   return ctx.pages()[0] ?? (await ctx.newPage());

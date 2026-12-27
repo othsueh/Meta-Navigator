@@ -12,10 +12,11 @@ import {
 import { PLATFORM_URLS } from "../src/config.js";
 import { parseXTimelineText } from "../src/extractors/x.js";
 import { getFriendlyName } from "../src/platforms/feed-collector.js";
+import { X_TAB_SELECTOR } from "../src/platforms/x.js";
 
-console.log(`登入 cookie：${(await hasSession("x")) ? "有" : "沒有"}`);
+console.log(`登入 cookie：${(await hasSession("x", { headed: true })) ? "有" : "沒有"}`);
 
-const page = await preparePage();
+const page = await preparePage({ headed: true });
 page.on("response", async (res) => {
   if (!res.url().includes("/graphql/")) return;
   const body = await res.text().catch(() => "");
@@ -29,7 +30,7 @@ try {
   await page.waitForTimeout(5_000);
   console.log(`\n停在：${new URL(page.url()).pathname}`);
 
-  const tabs = page.locator('[data-testid="primaryColumn"] [role="tab"]');
+  const tabs = page.locator(X_TAB_SELECTOR);
   for (const tab of await tabs.all()) {
     console.log(
       `分頁：${await tab.innerText()}（選取：${await tab.getAttribute("aria-selected")}）`,

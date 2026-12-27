@@ -61,8 +61,8 @@
 - **IG 搜尋與個人頁的第一批結果不內嵌在 HTML**，全走載入期 XHR——這就是 listener 必須在導航前掛好的原因。
 - **FB 的分頁 XHR body 是多行 JSON stream**（一行一個 JSON），用 `parseJsonLines` 處理；FB 結構深且常變，不硬記路徑，用 `deepFind` / `deepCollect` 深度搜尋。
 - **FB 顯示名稱不唯一**，個人頁定位要靠自訂名稱、數字 ID 或整段網址。
-- **X 首頁完全不內嵌資料**，第一批就是 XHR；查詢名稱在網址最後一段（`/graphql/{queryId}/HomeLatestTimeline`），不在 `x-fb-friendly-name`。兩個分頁是不同查詢，靠 `afterNavigate` 切換。用 `npm run probe:x` 探測。
-- **X 的實作例外地先於實機探測完成**，payload 特徵尚待登入帳號確認；確認後請刪掉這行與 README 的 🧪 註記。
+- **X 首頁完全不內嵌資料**，第一批就是 XHR；查詢名稱在網址最後一段（`/graphql/{queryId}/HomeLatestTimelineQuery`），不在 `x-fb-friendly-name`。兩個分頁是不同查詢，靠 `afterNavigate` 切換。用 `npm run probe:x` 探測。
+- **X 對無視窗的瀏覽器一律回 403**，所以 `FeedSource.headed` 設為 true，讀完就關掉視窗。
 - IG 個人頁貼文格**包含共同作者的合作貼文**，如實回傳。
 
 ## 呈現層（skills/meta-digest）

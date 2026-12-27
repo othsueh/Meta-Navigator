@@ -237,12 +237,12 @@ Settings → Tools → AI Assistant → Model Context Protocol (MCP) → 新增�
 |---|---|---|
 | `check_login` | ✅ | 檢查平台登入狀態 |
 | `open_login` | ✅ | 開有頭視窗手動登入 |
-| `get_feed` | ✅ Meta 三平台<br>🧪 X | 讀取動態牆結構化貼文（作者、內文、讚數、連結），濾掉廣告。X 預設讀「正在跟隨」並濾掉回覆，`x_tab: "for_you"` 改讀「為你推薦」 |
+| `get_feed` | ✅ | 讀取動態牆結構化貼文（作者、內文、讚數、連結），濾掉廣告。X 預設讀「正在跟隨」並濾掉回覆，`x_tab: "for_you"` 改讀「為你推薦」 |
 | `search_posts` | ✅ Meta 三平台 | 關鍵字搜尋公開貼文，回傳結構同 `get_feed`；IG 只吃熱門主題詞，長尾詞常查無結果 |
 | `get_user_posts` | ✅ Meta 三平台 | 讀取特定帳號的個人頁貼文（handle、FB 自訂名稱／數字 ID、或個人頁網址），回傳結構同 `get_feed` |
 | `bookmark_post` | ✅ Meta 三平台 | 從網址自動判斷平台並收藏，收藏後驗證 |
 
-🧪 X 只用合成資料與模擬頁面測過，尚未在登入中的真實帳號上驗證。
+X 會拒絕無視窗的瀏覽器，所以讀 X 時會跳出一個 Chrome 視窗，讀完自動關閉；過程中請不要操作它。其他平台都在背景執行。
 
 搭配 [`skills/meta-digest`](skills/meta-digest/SKILL.md) 這個 skill，可以讓 Claude 把 `get_feed` / `search_posts` 的結果依興趣分群並產生視覺化摘要。
 

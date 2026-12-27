@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 import { PLATFORM_URLS } from "../config.js";
-import { hasSession } from "../browser/session.js";
+import { closeBrowser, hasSession } from "../browser/session.js";
 import {
   parseXTimelineText,
   X_FOLLOWING_OPERATION,
@@ -19,6 +19,8 @@ const X_TABS: Record<XTab, { index: number; operation: string }> = {
   following: { index: 1, operation: X_FOLLOWING_OPERATION },
 };
 
+export const X_TAB_SELECTOR = 'main [role="tablist"] [role="tab"]';
+
 function toFeedPost(raw: RawXPost): FeedPost {
   const time = Date.parse(raw.createdAt);
   return {
@@ -34,7 +36,7 @@ function toFeedPost(raw: RawXPost): FeedPost {
 
 async function selectTab(page: Page, index: number): Promise<void> {
   const tab = page
-    .locator('[data-testid="primaryColumn"] [role="tab"]')
+    .locator(X_TAB_SELECTOR)
     .nth(index);
   await tab.waitFor({ state: "visible", timeout: 15_000 }).catch(() => {
     throw new Error(
@@ -46,12 +48,26 @@ async function selectTab(page: Page, index: number): Promise<void> {
   if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
 }
 
-/** 讀取 X 首頁動態牆，預設是「正在跟隨」分頁；廣告與回覆已濾掉 */
+/**
+ * 讀取 X 首頁動態牆，預設是「正在跟隨」分頁；廣告與回覆已濾掉。
+ * X 對無視窗的瀏覽器一律回 403，所以開有視窗的，讀完就關掉。
+ */
 export async function getXFeed(
   count: number,
   tab: XTab = "following",
 ): Promise<FeedPost[]> {
-  if (!(await hasSession("x"))) {
+  try {
+    return await readXFeed(count, tab);
+  } finally {
+    await closeBrowser();
+  }
+}
+
+async function readXFeed(
+  count: number,
+  tab: XTab,
+): Promise<FeedPost[]> {
+  if (!(await hasSession("x", { headed: true }))) {
     throw new Error(
       "X 未登入。請執行 `npm run login`，或呼叫 open_login 工具手動登入。",
     );
@@ -61,10 +77,12 @@ export async function getXFeed(
   const posts = await collectFeed(
     {
       url: PLATFORM_URLS.x,
-      matchesPagination: (name) => name === operation,
+      matchesPagination: (name) =>
+        name === operation || name === `${operation}Query`,
       parseBody: parseXTimelineText,
       isFeedScript: () => false, // X 不內嵌 feed 資料
       keyOf: (p) => p.id,
+      headed: true,
       afterNavigate: (page) => selectTab(page, index),
     },
     count,

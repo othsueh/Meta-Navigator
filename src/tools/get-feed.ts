@@ -27,7 +27,8 @@ export function registerGetFeed(server: McpServer): void {
         "讀取指定平台的動態牆，回傳結構化的貼文列表：作者、內容、時間、讚數、連結。" +
         "呼叫端負責總結。內容是各平台的演算法時間軸（追蹤中＋推薦），廣告已濾掉。" +
         "X 例外：預設讀「正在跟隨」分頁，並濾掉回覆；" +
-        "轉推以原作者呈現，轉推者放在 repostedBy。",
+        "轉推以原作者呈現，轉推者放在 repostedBy。" +
+        "讀 X 時會跳出 Chrome 視窗，讀完自動關閉，請提醒使用者不要操作它。",
       inputSchema: {
         platform: z
           .enum(PLATFORMS)
