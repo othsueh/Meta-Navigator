@@ -72,7 +72,7 @@
 `<img src=x onerror=...>` 或 `javascript:` 連結。這些內容過去用 `innerHTML` 直接拼進 artifact，會在
 Claude Desktop 渲染時執行——可導致任意腳本執行、或用 beacon `<img>` 把 artifact 內容外洩。
 
-**處理**：`skills/meta-digest/template.html` 與 `template-search.html` 都加了
+**處理**：`skills/tidepool-digest/template.html` 與 `template-search.html` 都加了
 `esc()`（HTML 逸出）與 `safeUrl()`（只放行 http/https，`javascript:`／`data:` 一律變 `#`）兩個
 helper，所有貼文欄位插入 HTML 前都先過這兩個函式。**日後改模板，任何插入貼文內容的地方都必須沿用
 `esc()` / `safeUrl()`，不可直接拼字串。**

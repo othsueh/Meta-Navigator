@@ -65,7 +65,7 @@
 - **X 對無視窗的瀏覽器一律回 403**，所以 `FeedSource.headed` 設為 true，讀完就關掉視窗。
 - IG 個人頁貼文格**包含共同作者的合作貼文**，如實回傳。
 
-## 呈現層（skills/meta-digest）
+## 呈現層（skills/tidepool-digest）
 
 MCP server 只管回資料；**資料怎麼呈現由 Claude Desktop 的 skill 決定**，兩邊分開演進。skill 資料夾固定三個檔案：
 

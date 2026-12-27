@@ -33,7 +33,7 @@ Tidepool 就是改名後的 Meta Navigator，在原本的專案資料夾更新�
 2. 更新程式碼後執行 `npm install && npm run build`。
 3. `npm run login` 登入所有要用的平台。
 4. 把 AI 工具設定裡的 server 名稱 `meta-navigator` 改成 `tidepool`（資料夾沒改名的話，路徑不用動）。
-5. 重新上傳 `skills/meta-digest`（名稱沿用，既有排程不必改 skill 名稱）。
+5. 上傳 `skills/tidepool-digest`，並移除舊的 `meta-digest` skill；既有排程若指名 `meta-digest`，要改成 `tidepool-digest`。
 
 ## 接上你的 AI 工具
 
@@ -244,7 +244,7 @@ Settings → Tools → AI Assistant → Model Context Protocol (MCP) → 新增�
 
 X 會拒絕無視窗的瀏覽器，所以讀 X 時會跳出一個 Chrome 視窗，讀完自動關閉；過程中請不要操作它。其他平台都在背景執行。
 
-搭配 [`skills/meta-digest`](skills/meta-digest/SKILL.md) 這個 skill，可以讓 Claude 把 `get_feed` / `search_posts` 的結果依興趣分群並產生視覺化摘要。
+搭配 [`skills/tidepool-digest`](skills/tidepool-digest/SKILL.md) 這個 skill，可以讓 Claude 把 `get_feed` / `search_posts` 的結果依興趣分群並產生視覺化摘要。
 
 ## 疑難排解
 

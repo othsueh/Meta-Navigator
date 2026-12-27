@@ -1,9 +1,9 @@
 ---
-name: meta-digest
+name: tidepool-digest
 description: 使用者要求瀏覽、總結、整理社群媒體動態，或用關鍵字搜尋相關內容（Instagram / Threads / Facebook / X）時使用。定義如何呼叫 tidepool 的 get_feed 與 search_posts、如何分群貼文、以及如何呈現結果。
 ---
 
-# 社群動態消化（meta-digest）
+# 社群動態消化（tidepool-digest）
 
 當使用者要求「看看社群上有什麼」「總結今天的動態」「幫我滑 IG / Threads / FB / X」時，依照以下流程處理，不要逐篇流水帳式地摘要。使用者要求「搜尋／查查／找找某個關鍵字」時，改走第 5 節的搜尋流程（取得與呈現都不同）。
 
